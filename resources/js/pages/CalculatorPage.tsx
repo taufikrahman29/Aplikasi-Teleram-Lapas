@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     AlertTriangle,
     Calculator,
@@ -7,6 +7,7 @@ import {
     FileText,
     Plus,
     Printer,
+    RefreshCw,
     Save,
     Search,
     Trash2,
@@ -68,9 +69,12 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     const [savedCalcId, setSavedCalcId] = useState<number | null>(null);
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [updatingInmate, setUpdatingInmate] = useState(false);
+    const [successMsg, setSuccessMsg] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [teleramModalOpen, setTeleramModalOpen] = useState(false);
     const [formulirModalOpen, setFormulirModalOpen] = useState(false);
+    const debounceRef = useRef<number | null>(null);
 
     useEffect(() => {
         api.get('/inmates', { params: { per_page: 50 } }).then((res) => {
@@ -202,18 +206,102 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
         syarat_substantif: syarat,
     });
 
-    const handleCalculate = async () => {
+    const handleCalculate = async (silent = false) => {
+        const hasSentence = Number(tahun) > 0 || Number(bulan) > 0 || Number(hari) > 0;
+        const hasRefDate =
+            (modePenahanan === 'normal' && !!tglAwal) ||
+            (modePenahanan === 'terputus_1' && !!tglAkhir) ||
+            (modePenahanan === 'terputus_2' && !!(tglMenjalani || tglAkhir));
+
+        if (!hasSentence || !hasRefDate) {
+            if (!silent) {
+                setError('Lengkapi lama pidana dan tanggal acuan penahanan terlebih dahulu.');
+            }
+            return;
+        }
+
         setLoading(true);
-        setError(null);
+        if (!silent) {
+            setError(null);
+            setSuccessMsg(null);
+        }
         setSavedCalcId(null);
         try {
             const res = await api.post('/calculations/preview', buildPayload());
             setResult(res.data.data);
             onResultReady?.(res.data.data);
+            if (!silent) {
+                setSuccessMsg('Perhitungan otomatis berhasil diperbarui dari mesin backend.');
+            }
+        } catch (err) {
+            if (!silent) {
+                setError(extractErrorMessage(err));
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    // Hitung otomatis saat data narapidana, tanggal, atau remisi berubah
+    useEffect(() => {
+        if (debounceRef.current) {
+            window.clearTimeout(debounceRef.current);
+        }
+        debounceRef.current = window.setTimeout(() => {
+            handleCalculate(true);
+        }, 400);
+        return () => {
+            if (debounceRef.current) window.clearTimeout(debounceRef.current);
+        };
+    }, [
+        inmateId,
+        tahun,
+        bulan,
+        hari,
+        mapHari,
+        modePenahanan,
+        metodePerhitungan,
+        metodePotah,
+        tglAwal,
+        tglAkhir,
+        tglMenjalani,
+        tglPutusan,
+        tglBht,
+        remissions,
+        detentionPeriods,
+        syarat,
+    ]);
+
+    const handleUpdateInmate = async () => {
+        if (!inmateId) {
+            setError('Pilih Warga Binaan dari database terlebih dahulu untuk memperbarui data.');
+            return;
+        }
+        setUpdatingInmate(true);
+        setError(null);
+        setSuccessMsg(null);
+        try {
+            await api.put(`/inmates/${inmateId}`, {
+                nama_lengkap: manualNama || 'Warga Binaan',
+                nomor_register: manualNoReg,
+                jenis_perkara: manualPerkara || 'Pidana Umum',
+                nomor_putusan: manualNoPidana || null,
+                lama_pidana_tahun: Number(tahun),
+                lama_pidana_bulan: Number(bulan),
+                lama_pidana_hari: Number(hari),
+                lama_pidana_map_hari: Number(mapHari),
+                mode_penahanan: modePenahanan,
+                tanggal_awal_penahanan: tglAwal || null,
+                tanggal_penahanan_akhir: tglAkhir || null,
+                tanggal_mulai_menjalani_putusan: tglMenjalani || null,
+                tanggal_putusan: tglPutusan || null,
+                tanggal_bht: tglBht || null,
+            });
+            setSuccessMsg('Data Warga Binaan berhasil diperbarui ke database.');
         } catch (err) {
             setError(extractErrorMessage(err));
         } finally {
-            setLoading(false);
+            setUpdatingInmate(false);
         }
     };
 
@@ -247,6 +335,13 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
 
             {error && (
                 <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-sm text-red-700">{error}</div>
+            )}
+
+            {successMsg && (
+                <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-2 text-sm text-emerald-800">
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{successMsg}</span>
+                </div>
             )}
 
             {/* Form Input */}
@@ -419,6 +514,23 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                         </button>
                     </div>
 
+                    {/* Akumulasi Total Remisi Otomatis */}
+                    {(() => {
+                        const approvedDays = remissions
+                            .filter((r) => r.status === 'disahkan')
+                            .reduce((acc, r) => acc + (Number(r.tahun) * 360) + (Number(r.bulan) * 30) + Number(r.hari), 0);
+                        const remBln = Math.floor(approvedDays / 30);
+                        const remHr = approvedDays % 30;
+                        return (
+                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-slate-700">Akumulasi Total Remisi Disahkan:</span>
+                                <span className="text-sm font-bold text-[#0F2942]">
+                                    Total Remisi: {remBln} Bulan {remHr} Hari ({approvedDays} hari)
+                                </span>
+                            </div>
+                        );
+                    })()}
+
                     {remissions.length > 0 && (
                         <div className="overflow-x-auto border border-slate-200 rounded-xl">
                             <table className="w-full text-left border-collapse min-w-[760px]">
@@ -495,16 +607,28 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                 </div>
 
                 {/* Action Buttons */}
-                <div className="flex flex-col sm:flex-row gap-2.5 pt-3 border-t border-slate-200">
+                <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 pt-3 border-t border-slate-200">
                     <button
                         type="button"
-                        onClick={handleCalculate}
+                        onClick={() => handleCalculate(false)}
                         disabled={loading}
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-[#0F2942] hover:bg-[#163859] text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
                     >
                         <Calculator className="w-4 h-4" />
                         {loading ? 'Menghitung...' : 'Hitung TELERAM & Ekspirasi'}
                     </button>
+
+                    {inmateId && (
+                        <button
+                            type="button"
+                            onClick={handleUpdateInmate}
+                            disabled={updatingInmate}
+                            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer disabled:opacity-60"
+                        >
+                            <RefreshCw className={`w-4 h-4 ${updatingInmate ? 'animate-spin' : ''}`} />
+                            {updatingInmate ? 'Memperbarui...' : 'Perbarui Data'}
+                        </button>
+                    )}
 
                     <button
                         type="button"
@@ -513,7 +637,7 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                         className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
                     >
                         <Save className="w-4 h-4" />
-                        {saving ? 'Menyimpan...' : 'Simpan ke Riwayat'}
+                        {saving ? 'Menyimpan...' : 'Simpan Perhitungan'}
                     </button>
 
                     {result && (
@@ -602,28 +726,91 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                 </div>
             )}
 
-            {/* 5 Kartu Hasil Perhitungan */}
+            {/* 3 Kartu Utama Tahapan Masa Pidana (Selalu Tampil, '-' jika belum ada data) */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                    {
+                        title: '1/3 MASA PIDANA',
+                        pct: 33,
+                        border: 'border-indigo-200',
+                        badge: 'bg-indigo-50 text-indigo-800',
+                        bar: 'bg-indigo-600',
+                        data: result?.teleram_pecahan.sepertiga,
+                    },
+                    {
+                        title: '1/2 MASA PIDANA',
+                        pct: 50,
+                        border: 'border-sky-200',
+                        badge: 'bg-sky-50 text-sky-800',
+                        bar: 'bg-sky-600',
+                        data: result?.teleram_pecahan.seperdua,
+                    },
+                    {
+                        title: '2/3 MASA PIDANA',
+                        pct: 67,
+                        border: 'border-emerald-200',
+                        badge: 'bg-emerald-50 text-emerald-800',
+                        bar: 'bg-emerald-600',
+                        data: result?.teleram_pecahan.duapertiga,
+                    },
+                ].map((card) => {
+                    const remDays = card.data?.remisi_hari ?? 0;
+                    const remY = Math.floor(remDays / 360);
+                    const remM = Math.floor((remDays % 360) / 30);
+                    const remD = remDays % 30;
+                    const sisa = card.data?.sisa_hari ?? 0;
+                    const sY = Math.floor(Math.abs(sisa) / 360);
+                    const sM = Math.floor((Math.abs(sisa) % 360) / 30);
+                    const sD = Math.abs(sisa) % 30;
+
+                    return (
+                        <div
+                            key={card.title}
+                            className={`bg-white rounded-xl border ${card.border} p-4 sm:p-5 shadow-xs space-y-3 transition-all duration-300`}
+                        >
+                            <div className="flex items-center justify-between">
+                                <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${card.badge}`}>
+                                    {card.title}
+                                </span>
+                                <span className="text-xs font-semibold text-slate-400">{card.pct}%</span>
+                            </div>
+
+                            <p className="text-2xl sm:text-3xl font-extrabold text-[#0F2942] tracking-tight">
+                                {card.data ? formatDateId(card.data.tanggal) : '-'}
+                            </p>
+
+                            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                    className={`h-full rounded-full ${card.bar} transition-all duration-500`}
+                                    style={{ width: card.data ? `${card.pct}%` : '0%' }}
+                                />
+                            </div>
+
+                            <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-slate-100">
+                                <div className="flex justify-between">
+                                    <span>Masa Pidana:</span>
+                                    <strong>{tahun} Thn {bulan} Bln {hari} Hri</strong>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Dikurangi Remisi:</span>
+                                    <strong>{card.data ? `${remY} Thn ${remM} Bln ${remD} Hri` : '-'}</strong>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span>Hasil Akhir:</span>
+                                    <strong>{card.data ? `${sY} Thn ${sM} Bln ${sD} Hri` : '-'}</strong>
+                                </div>
+                                {card.data && (
+                                    <div className="text-[11px] text-slate-500 pt-1">{card.data.teleram.posisi}</div>
+                                )}
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+
+            {/* Kartu Ekspirasi & Status Kelayakan */}
             {result && (
                 <div className="space-y-5">
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        {[
-                            { title: 'A. 1/3 MASA PIDANA', data: result.teleram_pecahan.sepertiga },
-                            { title: 'B. 1/2 MASA PIDANA', data: result.teleram_pecahan.seperdua },
-                            { title: 'C. 2/3 MASA PIDANA', data: result.teleram_pecahan.duapertiga },
-                        ].map((card) => (
-                            <div key={card.title} className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs space-y-2">
-                                <p className="text-xs font-bold text-blue-800">{card.title}</p>
-                                <p className="text-2xl font-bold text-[#0F2942]">{formatDateId(card.data.tanggal)}</p>
-                                <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-slate-100">
-                                    <div className="flex justify-between"><span>Masa Pidana:</span><strong>{result.konversi_pidana.total_hari} hari</strong></div>
-                                    <div className="flex justify-between"><span>Total Remisi Disahkan:</span><strong>{card.data.remisi_hari} hari</strong></div>
-                                    <div className="flex justify-between"><span>Hasil Hari (Sisa):</span><strong>{card.data.sisa_hari} hari</strong></div>
-                                    <div className="text-[11px] text-slate-500 pt-1">{card.data.teleram.posisi}</div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                         {/* D. Ekspirasi */}
                         <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-2.5">
