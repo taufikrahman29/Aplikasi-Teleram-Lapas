@@ -26,6 +26,11 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     const [inmates, setInmates] = useState<Inmate[]>([]);
     const [inmateId, setInmateId] = useState<number | ''>(selectedInmate?.id ?? '');
 
+    const [manualNama, setManualNama] = useState(selectedInmate?.nama_lengkap ?? '');
+    const [manualNoReg, setManualNoReg] = useState(selectedInmate?.nomor_register ?? '');
+    const [manualPerkara, setManualPerkara] = useState(selectedInmate?.jenis_perkara ?? '');
+    const [manualNoPidana, setManualNoPidana] = useState(selectedInmate?.nomor_putusan ?? '');
+
     const [tahun, setTahun] = useState<number>(selectedInmate?.lama_pidana_tahun ?? 0);
     const [bulan, setBulan] = useState<number>(selectedInmate?.lama_pidana_bulan ?? 0);
     const [hari, setHari] = useState<number>(selectedInmate?.lama_pidana_hari ?? 0);
@@ -81,6 +86,10 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
 
     const applyInmate = async (inmate: Inmate) => {
         setInmateId(inmate.id);
+        setManualNama(`${inmate.nama_lengkap}${inmate.bin_binti ? ' ' + inmate.bin_binti : ''}`);
+        setManualNoReg(inmate.nomor_register || '');
+        setManualPerkara(inmate.jenis_perkara || '');
+        setManualNoPidana(inmate.nomor_putusan || '');
         setTahun(inmate.lama_pidana_tahun);
         setBulan(inmate.lama_pidana_bulan);
         setHari(inmate.lama_pidana_hari);
@@ -294,6 +303,26 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                             <option value="otomatis">Otomatis (Awal Penahanan s/d Putusan)</option>
                             <option value="manual">Manual (Rincian Riwayat Penahanan)</option>
                         </select>
+                    </div>
+                </div>
+
+                {/* Identitas Narapidana (Otomatis atau Manual untuk Formulir A4) */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2 border-t border-slate-100">
+                    <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Nama Narapidana</label>
+                        <input type="text" value={manualNama} onChange={(e) => setManualNama(e.target.value)} placeholder="Nama lengkap..." className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">No. Register</label>
+                        <input type="text" value={manualNoReg} onChange={(e) => setManualNoReg(e.target.value)} placeholder="Contoh: BI / Bks / ..." className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Perkara</label>
+                        <input type="text" value={manualPerkara} onChange={(e) => setManualPerkara(e.target.value)} placeholder="Pasal / Perkara..." className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                    </div>
+                    <div>
+                        <label className="block text-xs font-medium text-slate-700 mb-1">No. Pidana / Putusan</label>
+                        <input type="text" value={manualNoPidana} onChange={(e) => setManualNoPidana(e.target.value)} placeholder="Nomor putusan..." className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
                     </div>
                 </div>
 
@@ -646,7 +675,10 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                 open={formulirModalOpen}
                 onClose={() => setFormulirModalOpen(false)}
                 inmate={inmates.find((i) => i.id === Number(inmateId)) || selectedInmate || {
-                    nama_lengkap: 'Perhitungan Manual',
+                    nama_lengkap: manualNama || '...................................................',
+                    nomor_register: manualNoReg || '...........................................',
+                    jenis_perkara: manualPerkara || '.................................................',
+                    nomor_putusan: manualNoPidana || '.............................................',
                     lama_pidana_tahun: tahun,
                     lama_pidana_bulan: bulan,
                     lama_pidana_hari: hari,

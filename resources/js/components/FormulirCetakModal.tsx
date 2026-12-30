@@ -61,8 +61,8 @@ export const FormulirCetakModal: React.FC<FormulirCetakModalProps> = ({
                 {/* Modal Toolbar (no-print) */}
                 <div className="px-4 sm:px-6 py-3 bg-[#0F2942] text-white flex flex-wrap items-center justify-between gap-2 no-print">
                     <div>
-                        <h3 className="text-sm sm:text-base font-bold">Preview Formulir Cetak (A4 Hitam Putih)</h3>
-                        <p className="text-[11px] text-blue-200">Sesuai format kertas resmi Daftar Perhitungan Usulan PB / CB</p>
+                        <h3 className="text-sm sm:text-base font-bold">PREVIEW SUSUNAN DOKUMEN A4</h3>
+                        <p className="text-[11px] text-blue-200">PERHITUNGAN USULAN PEMBEBASAN BERSYARAT / CUTI BERSYARAT</p>
                     </div>
                     <div className="flex items-center gap-2">
                         {calculationId && (
@@ -93,198 +93,159 @@ export const FormulirCetakModal: React.FC<FormulirCetakModalProps> = ({
 
                 {/* Black & White A4 Paper Preview */}
                 <div className="p-4 sm:p-8 overflow-y-auto bg-slate-100">
-                    <div className="mx-auto bg-white text-black border border-slate-300 shadow-sm p-6 sm:p-10 max-w-[794px] text-[13px] leading-snug font-sans">
-                        <table className="w-full border-collapse">
-                            <tbody>
-                                <tr>
-                                    <td className="w-[30%] py-0.5">DAFTAR</td>
-                                    <td className="w-[4%] text-center">:</td>
-                                    <td className="font-bold">Perhitungan Usulan Pembebasan Bersyarat / Cuti Bersyarat.</td>
-                                </tr>
-                                <tr>
-                                    <td />
-                                    <td />
-                                    <td className="border-b border-dotted border-black py-0.5 font-bold">
-                                        a.n. {inmate?.nama_lengkap || '................................'} {inmate?.bin_binti || ''}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">No. Register</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{inmate?.nomor_register || '-'}</td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">Perkara</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{inmate?.jenis_perkara || '-'}</td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">Pidana</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">
-                                        {tahunPidana} Tahun {bulanPidana} Bulan {hariPidana > 0 ? `${hariPidana} Hari` : ''}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">No. Pidana</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{inmate?.nomor_putusan || '-'}</td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">Denda / Subsider</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">
-                                        {result.ekspirasi.subsider.denda.total_hari > 0
-                                            ? result.ekspirasi.subsider.denda.label
-                                            : '-'}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">Tanggal Ekspirasi</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black font-bold">
-                                        {fmtDateDash(result.ekspirasi.ekspirasi_awal)}
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td className="pl-4 py-0.5">Tgl 2/3 SDP</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{fmtDateDash(f23.tanggal)}</td>
-                                </tr>
-                            </tbody>
-                        </table>
+                    <div className="mx-auto bg-white text-black border border-slate-300 shadow-sm p-6 sm:p-10 max-w-[794px] text-[13px] leading-snug font-sans space-y-4">
+                        <div className="text-center border-b-2 border-black pb-2">
+                            <p className="font-bold text-sm tracking-wide uppercase">
+                                PERHITUNGAN USULAN PEMBEBASAN BERSYARAT / CUTI BERSYARAT
+                            </p>
+                        </div>
 
-                        <div className="border-t border-black my-3" />
-
-                        <table className="w-full border-collapse">
-                            <tbody>
-                                <tr>
-                                    <td className="w-[30%] py-0.5">Ditahan</td>
-                                    <td className="w-[4%] text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{fmtDateDash(inmate?.tanggal_awal_penahanan)}</td>
-                                </tr>
-                                <tr>
-                                    <td className="py-0.5">Diputus</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black">{fmtDateDash(inmate?.tanggal_putusan)}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <div className="my-3">
+                        {/* IDENTITAS NARAPIDANA */}
+                        <div className="space-y-1">
+                            <p className="font-bold text-xs uppercase tracking-wide mb-1.5">IDENTITAS NARAPIDANA</p>
                             <table className="w-full border-collapse">
+                                <tbody>
+                                    <tr>
+                                        <td className="w-[28%] py-0.5">Nama</td>
+                                        <td className="w-[3%]">:</td>
+                                        <td className="border-b border-dotted border-black font-semibold">
+                                            {inmate?.nama_lengkap || '...................................................'} {inmate?.bin_binti || ''}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">No. Register</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">{inmate?.nomor_register || '...........................................'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">Perkara</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">{inmate?.jenis_perkara || '.................................................'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">Pidana</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">
+                                            {tahunPidana} Tahun {bulanPidana} Bulan {hariPidana > 0 ? `${hariPidana} Hari` : ''}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">No. Pidana</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">{inmate?.nomor_putusan || '.............................................'}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">Denda / Subsider</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">
+                                            {result.ekspirasi.subsider.denda.total_hari > 0
+                                                ? result.ekspirasi.subsider.denda.label
+                                                : '-'}
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">Tanggal Ekspirasi</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black font-bold">{fmtDateDash(result.ekspirasi.ekspirasi_awal)}</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="py-0.5">Tgl 2/3 SDP</td>
+                                        <td>:</td>
+                                        <td className="border-b border-dotted border-black">{fmtDateDash(f23.tanggal)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                            <div className="pt-1.5 flex flex-wrap gap-x-8 gap-y-1">
+                                <div>
+                                    Ditahan: <span className="border-b border-dotted border-black inline-block min-w-[110px] font-medium">{fmtDateDash(inmate?.tanggal_awal_penahanan)}</span>
+                                </div>
+                                <div>
+                                    Diputus: <span className="border-b border-dotted border-black inline-block min-w-[110px] font-medium">{fmtDateDash(inmate?.tanggal_putusan)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* RIWAYAT REMISI */}
+                        <div>
+                            <p className="font-bold text-xs uppercase tracking-wide mb-1.5">RIWAYAT REMISI</p>
+                            <table className="w-full border border-black border-collapse text-xs">
+                                <thead>
+                                    <tr className="border-b border-black">
+                                        <th className="py-1 px-2 text-left border-r border-black">Jenis</th>
+                                        <th className="py-1 px-2 text-center border-r border-black w-24">Bulan</th>
+                                        <th className="py-1 px-2 text-center w-24">Hari</th>
+                                    </tr>
+                                </thead>
                                 <tbody>
                                     {Array.from({ length: rowsCount }).map((_, i) => {
                                         const r = remItems[i];
+                                        const bln = r ? (r.tahun * 12 + r.bulan) : null;
                                         return (
-                                            <tr key={i}>
-                                                <td className="w-[30%] py-0.5">
-                                                    Remisi{' '}
-                                                    <span className="inline-block min-w-[100px] border-b border-dotted border-black">
-                                                        {r ? r.jenis_remisi : ''}
-                                                    </span>
+                                            <tr key={i} className="border-b border-dotted border-black">
+                                                <td className="py-1 px-2 border-r border-black">
+                                                    {r ? `${r.jenis_remisi}${r.nomor_sk ? ` (${r.nomor_sk})` : ''}` : `Remisi ${i + 1}`}
                                                 </td>
-                                                <td className="w-[4%] text-center">:</td>
-                                                <td className="py-0.5">
-                                                    <span className="inline-block min-w-[24px] text-center border-b border-dotted border-black">
-                                                        {r && r.tahun > 0 ? r.tahun : ''}
-                                                    </span>{' '}
-                                                    Tahun{' '}
-                                                    <span className="inline-block min-w-[24px] text-center border-b border-dotted border-black">
-                                                        {r && r.bulan > 0 ? r.bulan : ''}
-                                                    </span>{' '}
-                                                    Bulan{' '}
-                                                    <span className="inline-block min-w-[24px] text-center border-b border-dotted border-black">
-                                                        {r && r.hari > 0 ? r.hari : ''}
-                                                    </span>{' '}
-                                                    Hari.
-                                                </td>
+                                                <td className="py-1 px-2 text-center border-r border-black">{r ? bln : '...'}</td>
+                                                <td className="py-1 px-2 text-center">{r ? r.hari : '...'}</td>
                                             </tr>
                                         );
                                     })}
-                                    <tr className="font-bold">
-                                        <td className="py-1">TOTAL REMISI</td>
-                                        <td className="text-center">:</td>
-                                        <td className="py-1">
-                                            {totalRemMonths} BULAN {remYmd.d} HARI ({remYmd.y} Thn {remYmd.m} Bln {remYmd.d} Hr)
-                                        </td>
+                                    <tr className="border-t border-black font-bold">
+                                        <td className="py-1 px-2 border-r border-black">Total</td>
+                                        <td className="py-1 px-2 text-center border-r border-black">{totalRemMonths} Bulan</td>
+                                        <td className="py-1 px-2 text-center">{remYmd.d} Hari</td>
                                     </tr>
                                 </tbody>
                             </table>
                         </div>
 
-                        <div className="my-2 font-bold">
-                            Pidana : {tahunPidana} Tahun {bulanPidana} Bulan {hariPidana} Hari
+                        {/* PERHITUNGAN MASA PIDANA */}
+                        <div className="space-y-3">
+                            <p className="font-bold text-xs uppercase tracking-wide border-b border-black pb-1">PERHITUNGAN MASA PIDANA</p>
+
+                            {[
+                                { label: '1/3 Masa Pidana', pLabel: '1/3 Pidana', k: k13, s: s13, date: f13.tanggal },
+                                { label: '1/2 Masa Pidana', pLabel: '1/2 Pidana', k: k12, s: s12, date: f12.tanggal },
+                                { label: '2/3 Masa Pidana', pLabel: '2/3 Pidana', k: k23, s: s23, date: f23.tanggal },
+                            ].map((sec) => (
+                                <div key={sec.label} className="pl-2 space-y-0.5">
+                                    <p className="font-bold">{sec.label}</p>
+                                    <p>{sec.pLabel}: {sec.k.y} Tahun {sec.k.m} Bulan {sec.k.d} Hari</p>
+                                    <p>Dikurangi Remisi: {remYmd.y} Tahun {remYmd.m} Bulan {remYmd.d} Hari</p>
+                                    <p>Hasil: <strong>{sec.s.y} Tahun {sec.s.m} Bulan {sec.s.d} Hari</strong></p>
+                                    <p>
+                                        Tanggal:{' '}
+                                        <span className="inline-block min-w-[160px] border-b border-dotted border-black font-bold">
+                                            {fmtDateDash(sec.date)}
+                                        </span>
+                                    </p>
+                                </div>
+                            ))}
                         </div>
 
-                        {/* 1/3, 1/2, 2/3 Vertikal */}
-                        {[
-                            { label: '1/3 Masa Pidana', sub: '1/3 Pidana - Remisi', k: k13, s: s13, date: f13.tanggal, frac: '1/3' },
-                            { label: '1/2 Masa Pidana', sub: '1/2 Pidana - Remisi', k: k12, s: s12, date: f12.tanggal, frac: '1/2' },
-                            { label: '2/3 Masa Pidana', sub: '2/3 Pidana - Remisi', k: k23, s: s23, date: f23.tanggal, frac: '2/3' },
-                        ].map((sec) => (
-                            <div key={sec.label} className="mt-3">
-                                <table className="w-full border-collapse">
-                                    <tbody>
-                                        <tr>
-                                            <td className="w-[30%] font-bold">{sec.label}</td>
-                                            <td className="w-[4%] text-center">:</td>
-                                            <td>
-                                                {sec.frac} × {tahunPidana} Thn {bulanPidana} Bln {hariPidana} Hr ={' '}
-                                                <strong>{sec.k.y} Tahun {sec.k.m} Bulan {sec.k.d} Hari</strong>
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>{sec.sub}</td>
-                                            <td className="text-center">:</td>
-                                            <td>
-                                                {sec.k.y} Thn {sec.k.m} Bln {sec.k.d} Hr − {remYmd.y} Thn {remYmd.m} Bln {remYmd.d} Hr
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td />
-                                            <td className="text-center">:</td>
-                                            <td className="font-bold">{sec.s.y} Tahun {sec.s.m} Bulan {sec.s.d} Hari</td>
-                                        </tr>
-                                        <tr>
-                                            <td />
-                                            <td className="text-center">:</td>
-                                            <td>
-                                                <span className="inline-block min-w-[170px] border-b border-dotted border-black font-bold">
-                                                    {fmtDateDash(sec.date)}
-                                                </span>
-                                            </td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                        ))}
-
-                        <div className="border-t border-black my-3" />
-
-                        <table className="w-full border-collapse">
-                            <tbody>
-                                <tr>
-                                    <td className="w-[30%] font-bold py-0.5">Ekspirasi PB / CMB / CB</td>
-                                    <td className="w-[4%] text-center">:</td>
-                                    <td className="border-b border-dotted border-black font-bold">{fmtDateDash(f23.tanggal)}</td>
-                                </tr>
-                                <tr>
-                                    <td className="font-bold py-0.5">Ekspirasi Setelah Remisi</td>
-                                    <td className="text-center">:</td>
-                                    <td className="border-b border-dotted border-black font-bold">
-                                        {fmtDateDash(result.ekspirasi.ekspirasi_akhir)}
-                                        {result.ekspirasi.subsider.total_hari > 0
-                                            ? ` (+ Subsider = ${fmtDateDash(result.ekspirasi.hasil_akhir_dengan_subsider)})`
-                                            : ''}
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                        {/* HASIL AKHIR */}
+                        <div className="border-t-2 border-black pt-2 space-y-1">
+                            <p className="font-bold text-xs uppercase tracking-wide">HASIL AKHIR</p>
+                            <p>
+                                Ekspirasi PB / CMB / CB:{' '}
+                                <span className="inline-block min-w-[160px] border-b border-dotted border-black font-bold">
+                                    {fmtDateDash(f23.tanggal)}
+                                </span>
+                            </p>
+                            <p>
+                                Ekspirasi Setelah Remisi:{' '}
+                                <span className="inline-block min-w-[160px] border-b border-dotted border-black font-bold">
+                                    {fmtDateDash(result.ekspirasi.ekspirasi_akhir)}
+                                    {result.ekspirasi.subsider.total_hari > 0
+                                        ? ` (+ Subsider = ${fmtDateDash(result.ekspirasi.hasil_akhir_dengan_subsider)})`
+                                        : ''}
+                                </span>
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     );
 };
-
