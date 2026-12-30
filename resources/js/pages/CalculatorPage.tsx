@@ -57,7 +57,6 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     const [subsUp, setSubsUp] = useState({ tahun: 0, bulan: 0, hari: 0, sudah_dibayar: false });
     const [subsRest, setSubsRest] = useState({ tahun: 0, bulan: 0, hari: 0, sudah_dibayar: false });
 
-    const [syaratManualOverride, setSyaratManualOverride] = useState(false);
     const [syarat, setSyarat] = useState({
         kelakuan_baik: false,
         mengikuti_program_pembinaan: false,
@@ -90,7 +89,6 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     }, [selectedInmate]);
 
     const applyInmate = async (inmate: Inmate) => {
-        setSyaratManualOverride(false);
         setInmateId(inmate.id);
         setManualNama(`${inmate.nama_lengkap}${inmate.bin_binti ? ' ' + inmate.bin_binti : ''}`);
         setManualNoReg(inmate.nomor_register || '');
@@ -244,9 +242,8 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
         }
     };
 
-    // Otomatis centang syarat substantif & administratif saat data wajib lengkap (kecuali diubah manual oleh petugas)
+    // Evaluasi otomatis syarat substantif & administratif dari kelengkapan data (tidak bisa diklik manual)
     useEffect(() => {
-        if (syaratManualOverride) return;
         const hasSentence = Number(tahun) > 0 || Number(bulan) > 0 || Number(hari) > 0;
         const hasRefDate =
             (modePenahanan === 'normal' && !!tglAwal) ||
@@ -261,7 +258,7 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
             dokumen_administratif_lengkap: isComplete,
             verifikasi_petugas: isComplete,
         });
-    }, [inmateId, tahun, bulan, hari, modePenahanan, tglAwal, tglAkhir, tglMenjalani, tglPutusan, syaratManualOverride]);
+    }, [inmateId, tahun, bulan, hari, modePenahanan, tglAwal, tglAkhir, tglMenjalani, tglPutusan]);
 
     // Hitung otomatis saat data narapidana, tanggal, atau remisi berubah
     useEffect(() => {
@@ -603,11 +600,11 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                     )}
                 </div>
 
-                {/* Checklist Syarat Substantif & Administratif */}
+                {/* Status Otomatis Syarat Substantif & Administratif (Read-only) */}
                 <div className="pt-3 border-t border-slate-100">
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <h4 className="text-xs font-bold uppercase text-slate-600">Verifikasi Syarat Substantif &amp; Administratif</h4>
-                        <span className="text-[11px] text-slate-500">Terisi otomatis saat data lengkap (dapat disesuaikan petugas)</span>
+                        <span className="text-[11px] text-slate-500">Hasil otomatis sistem (tidak dapat diubah manual)</span>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                         {[
@@ -616,20 +613,27 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                             { key: 'penurunan_risiko', label: 'Penurunan Tingkat Risiko' },
                             { key: 'dokumen_administratif_lengkap', label: 'Dokumen Administratif Lengkap' },
                             { key: 'verifikasi_petugas', label: 'Telah Diverifikasi Petugas' },
-                        ].map((item) => (
-                            <label key={item.key} className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/50 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    checked={(syarat as any)[item.key]}
-                                    onChange={(e) => {
-                                        setSyaratManualOverride(true);
-                                        setSyarat({ ...syarat, [item.key]: e.target.checked });
-                                    }}
-                                    className="w-4 h-4 rounded text-blue-700"
-                                />
-                                <span className="font-medium text-slate-700">{item.label}</span>
-                            </label>
-                        ))}
+                        ].map((item) => {
+                            const active = (syarat as any)[item.key];
+                            return (
+                                <div
+                                    key={item.key}
+                                    className={`flex items-center justify-between gap-2 p-2.5 rounded-lg border select-none ${
+                                        active
+                                            ? 'border-emerald-200 bg-emerald-50/70 text-emerald-900'
+                                            : 'border-slate-200 bg-slate-50 text-slate-500'
+                                    }`}
+                                >
+                                    <div className="flex items-center gap-2">
+                                        <CheckCircle2 className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-600' : 'text-slate-300'}`} />
+                                        <span className="font-medium">{item.label}</span>
+                                    </div>
+                                    <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>
+                                        {active ? 'Otomatis' : 'Menunggu'}
+                                    </span>
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
 
