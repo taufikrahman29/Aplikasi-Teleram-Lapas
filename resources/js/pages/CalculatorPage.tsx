@@ -57,6 +57,7 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     const [subsUp, setSubsUp] = useState({ tahun: 0, bulan: 0, hari: 0, sudah_dibayar: false });
     const [subsRest, setSubsRest] = useState({ tahun: 0, bulan: 0, hari: 0, sudah_dibayar: false });
 
+    const [syaratManualOverride, setSyaratManualOverride] = useState(false);
     const [syarat, setSyarat] = useState({
         kelakuan_baik: false,
         mengikuti_program_pembinaan: false,
@@ -89,6 +90,7 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
     }, [selectedInmate]);
 
     const applyInmate = async (inmate: Inmate) => {
+        setSyaratManualOverride(false);
         setInmateId(inmate.id);
         setManualNama(`${inmate.nama_lengkap}${inmate.bin_binti ? ' ' + inmate.bin_binti : ''}`);
         setManualNoReg(inmate.nomor_register || '');
@@ -241,6 +243,25 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
             setLoading(false);
         }
     };
+
+    // Otomatis centang syarat substantif & administratif saat data wajib lengkap (kecuali diubah manual oleh petugas)
+    useEffect(() => {
+        if (syaratManualOverride) return;
+        const hasSentence = Number(tahun) > 0 || Number(bulan) > 0 || Number(hari) > 0;
+        const hasRefDate =
+            (modePenahanan === 'normal' && !!tglAwal) ||
+            (modePenahanan === 'terputus_1' && !!tglAkhir) ||
+            (modePenahanan === 'terputus_2' && !!(tglMenjalani || tglAkhir));
+        const isComplete = hasSentence && hasRefDate && !!tglPutusan;
+
+        setSyarat({
+            kelakuan_baik: isComplete,
+            mengikuti_program_pembinaan: isComplete,
+            penurunan_risiko: isComplete,
+            dokumen_administratif_lengkap: isComplete,
+            verifikasi_petugas: isComplete,
+        });
+    }, [inmateId, tahun, bulan, hari, modePenahanan, tglAwal, tglAkhir, tglMenjalani, tglPutusan, syaratManualOverride]);
 
     // Hitung otomatis saat data narapidana, tanggal, atau remisi berubah
     useEffect(() => {
@@ -584,7 +605,10 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
 
                 {/* Checklist Syarat Substantif & Administratif */}
                 <div className="pt-3 border-t border-slate-100">
-                    <h4 className="text-xs font-bold uppercase text-slate-600 mb-2">Verifikasi Syarat Substantif &amp; Administratif</h4>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h4 className="text-xs font-bold uppercase text-slate-600">Verifikasi Syarat Substantif &amp; Administratif</h4>
+                        <span className="text-[11px] text-slate-500">Terisi otomatis saat data lengkap (dapat disesuaikan petugas)</span>
+                    </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
                         {[
                             { key: 'kelakuan_baik', label: 'Berkelakuan Baik' },
@@ -597,7 +621,10 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                                 <input
                                     type="checkbox"
                                     checked={(syarat as any)[item.key]}
-                                    onChange={(e) => setSyarat({ ...syarat, [item.key]: e.target.checked })}
+                                    onChange={(e) => {
+                                        setSyaratManualOverride(true);
+                                        setSyarat({ ...syarat, [item.key]: e.target.checked });
+                                    }}
                                     className="w-4 h-4 rounded text-blue-700"
                                 />
                                 <span className="font-medium text-slate-700">{item.label}</span>
