@@ -477,8 +477,25 @@ export const CalculatorPage: React.FC<CalculatorPageProps> = ({ selectedInmate, 
                         <input type="date" value={tglPutusan} onChange={(e) => setTglPutusan(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
                     </div>
                     <div>
-                        <label className="block text-xs font-medium text-slate-700 mb-1">Tanggal BHT</label>
-                        <input type="date" value={tglBht} onChange={(e) => setTglBht(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" />
+                        <label className="block text-xs font-medium text-slate-700 mb-1">Tanggal BHT (Otomatis)</label>
+                        <div className={`w-full px-3 py-2 border rounded-lg text-sm flex items-center justify-between gap-2 ${
+                            (result?.bht?.tanggal_bht || tglBht)
+                                ? 'border-emerald-300 bg-emerald-50/60 text-emerald-900'
+                                : 'border-amber-300 bg-amber-50/60 text-amber-900'
+                        }`}>
+                            <span className="font-medium truncate">
+                                {(result?.bht?.tanggal_bht || tglBht)
+                                    ? formatDateId(result?.bht?.tanggal_bht || tglBht)
+                                    : 'Menunggu Verifikasi BHT'}
+                            </span>
+                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
+                                (result?.bht?.tanggal_bht || tglBht)
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-800'
+                            }`}>
+                                {(result?.bht?.tanggal_bht || tglBht) ? 'Terverifikasi' : 'Belum Ada'}
+                            </span>
+                        </div>
                     </div>
                 </div>
 

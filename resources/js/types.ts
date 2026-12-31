@@ -90,6 +90,11 @@ export interface TimelineNode {
 }
 
 export interface CalculationResult {
+    bht?: {
+        tanggal_bht: string | null;
+        status_bht: 'Terverifikasi' | 'Menunggu Verifikasi BHT';
+        sumber: string;
+    };
     konversi_pidana: {
         tahun: number;
         bulan: number;

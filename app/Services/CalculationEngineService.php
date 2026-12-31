@@ -214,7 +214,16 @@ class CalculationEngineService
         // 9. Timeline Masa Pidana
         $timeline = $this->buildTimeline($input, $potahResult, $remissionResult, $fractions, $expirationResult, $eligibilityResult);
 
+        // 2b. Resolusi Otomatis Tanggal BHT (dilarang menyamakan dengan tanggal putusan atau mengira-ngira)
+        $resolvedBht = !empty($input['tanggal_bht']) ? (string) $input['tanggal_bht'] : null;
+        $bhtInfo = [
+            'tanggal_bht' => $resolvedBht,
+            'status_bht' => $resolvedBht ? 'Terverifikasi' : 'Menunggu Verifikasi BHT',
+            'sumber' => $input['bht_source'] ?? ($resolvedBht ? 'Database Perkara WBP' : 'Belum Tersedia'),
+        ];
+
         $result = [
+            'bht' => $bhtInfo,
             'konversi_pidana' => $sentenceConv,
             'mode_penahanan' => $refResolved,
             'potah' => $potahResult,

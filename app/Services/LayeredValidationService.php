@@ -98,6 +98,9 @@ class LayeredValidationService
         if (empty($input['tanggal_putusan'])) {
             $verificationReasons[] = 'Tanggal putusan belum diisi.';
         }
+        if (empty($input['tanggal_bht'])) {
+            $verificationReasons[] = 'Menunggu Verifikasi BHT: Tanggal BHT belum tersedia di database perkara WBP.';
+        }
         if (empty($input['tanggal_awal_penahanan'])) {
             $verificationReasons[] = 'Tanggal awal penahanan belum diisi.';
         }

@@ -24,6 +24,7 @@ class CalculationController extends Controller
     public function preview(Request $request): JsonResponse
     {
         $payload = $this->validateCalculationPayload($request);
+        $payload = $this->enrichBhtFromInmate($payload);
 
         try {
             $result = $this->engine->calculateAll($payload);
@@ -41,6 +42,7 @@ class CalculationController extends Controller
     {
         $payload = $this->validateCalculationPayload($request, true);
         $inmate = Inmate::findOrFail($payload['inmate_id']);
+        $payload = $this->enrichBhtFromInmate($payload, $inmate);
 
         try {
             $result = $this->engine->calculateAll($payload);
@@ -202,6 +204,25 @@ class CalculationController extends Controller
             'base_year' => $year,
             'grid' => $this->teleram->generateTeleramGrid($year),
         ]);
+    }
+
+    private function enrichBhtFromInmate(array $payload, ?Inmate $inmate = null): array
+    {
+        if (!$inmate && !empty($payload['inmate_id'])) {
+            $inmate = Inmate::find($payload['inmate_id']);
+        }
+
+        if ($inmate && $inmate->tanggal_bht) {
+            $payload['tanggal_bht'] = $inmate->tanggal_bht->format('Y-m-d');
+            $payload['bht_source'] = 'Database Perkara WBP';
+        } elseif (!empty($payload['tanggal_bht'])) {
+            $payload['bht_source'] = 'Input Administrasi Perkara';
+        } else {
+            $payload['tanggal_bht'] = null;
+            $payload['bht_source'] = 'Belum Tersedia';
+        }
+
+        return $payload;
     }
 
     private function validateCalculationPayload(Request $request, bool $requireInmate = false): array
